@@ -1,5 +1,12 @@
 on:
   workflow_call:
+    inputs:
+      ignore:
+        description: >-
+          Comma-separated package path prefixes that go-licenses skips. Only for
+          dependencies with an allowed license that go-licenses cannot classify.
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -26,9 +33,19 @@ jobs:
         run: go install github.com/google/go-licenses@latest
 
       - name: Check licenses
+        env:
+          IGNORE: ${{ inputs.ignore }}
         run: |
           GO_MODULE="$(sed -n 's/^module \(.*\)$/\1/gp' go.mod)"
-          LICENSE="$(go-licenses csv "${GO_MODULE}/..." | awk -v GO_MODULE="$GO_MODULE" -F, '$1 == GO_MODULE { print $NF }')"
+
+          IGNORE_ARGS=()
+          IFS=', ' read -ra IGNORED <<< "$IGNORE"
+          for pkg in "${IGNORED[@]}"; do
+            echo "Ignored package: $pkg"
+            IGNORE_ARGS+=(--ignore "$pkg")
+          done
+
+          LICENSE="$(go-licenses csv "${GO_MODULE}/..." "${IGNORE_ARGS[@]}" | awk -v GO_MODULE="$GO_MODULE" -F, '$1 == GO_MODULE { print $NF }')"
 
           echo "Detected license of $GO_MODULE: $LICENSE"
 
@@ -51,4 +68,5 @@ jobs:
 
           go-licenses check \
             "${GO_MODULE}/..." \
-            --allowed_licenses "$ALLOWED_LICENSES"
+            --allowed_licenses "$ALLOWED_LICENSES" \
+            "${IGNORE_ARGS[@]}"
