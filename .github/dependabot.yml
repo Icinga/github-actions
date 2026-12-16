@@ -1,6 +1,9 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    # Composite actions live outside the workflow directory that / covers.
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: daily
