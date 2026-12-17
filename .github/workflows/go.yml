@@ -6,6 +6,13 @@ on:
           Directory of the Go module to check, relative to the repository root.
         type: string
         default: .
+      test:
+        description: >-
+          Whether to run `go test`. Disable it for modules whose tests need an
+          environment that this workflow does not provide, such as integration
+          tests.
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -32,6 +39,7 @@ jobs:
         run: go build ./...
 
       - name: Test
+        if: inputs.test
         run: go test -v -race ./...
 
       - name: golangci-lint
